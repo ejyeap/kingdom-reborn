@@ -24,7 +24,15 @@ function vToday(){
   <div class="moods" aria-label="Mood">${MOODS.map((m,i)=>`<button class="${d.mood===i?'on':''}" data-a="mood" data-v="${i}" aria-label="Mood ${i+1}">${m}</button>`).join('')}</div>
   ${e?`<p class="small muted" style="margin-top:8px">${esc(ENERGY[e].hint)}</p>`:''}</div>`;
   if(e&&window.Keeper)h+=Keeper.todayCard();
-  if(!e){h+=`<div class="card"><p class="muted small">Pick your energy and the app will size today to fit. <b style="color:var(--text)">Survival mode</b> = just one 10-minute thing. That still counts as a full day.</p></div>`;return h+funCard()}
+  if(!e){h+=`<div class="card"><p class="muted small">Pick your energy and the app will size today to fit. <b style="color:var(--text)">Survival mode</b> = just one 10-minute thing. That still counts as a full day.</p></div>`;
+    // quests already added today show up even before the check-in
+    const pk=(d.picks||[]).map((id,i)=>[findQ(id),i]).filter(x=>x[0]);
+    if(pk.length){h+=`<div class="section-t"><h3>⚔️ Side quests</h3><span class="tiny muted">${pk.filter(([q])=>d.done.includes(q.id)).length}/${pk.length} done</span></div>`;
+      pk.forEach(([q,i])=>h+=qCard(q,{done:d.done.includes(q.id),swap:i}))}
+    const cu0=S.custom.filter(q=>!q.doneDate||q.doneDate===dayKey());
+    if(cu0.length){h+=`<div class="section-t"><h3>📜 Your quests</h3><button class="tiny muted" data-a="tab" data-v="quests">see all ›</button></div>`;
+      cu0.slice(0,3).forEach(q=>h+=qCard(q,{area:'custom',done:!!q.doneDate}))}
+    return h+funCard()}
   // main quest
   if(nl){const optional=e==='survival';
     h+=`<div class="section-t"><h3>👑 Main quest${optional?' <span class="tiny muted">(only if you feel like it)</span>':''}</h3><span class="tiny muted">${LINE.filter(q=>S.line[q.id]).length}/${LINE.length}</span></div>`;

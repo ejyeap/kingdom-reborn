@@ -5,7 +5,7 @@
    The Claude API key is stored separately on each device and never syncs. */
 (function(){
 const CFG={url:'https://lrmzsruxlifpmcnjzema.supabase.co',key:'sb_publishable_ooxT5EldojjkHRH89vKF-g_9mtoU-b1'}; // Supabase project URL and publishable key (safe to be public)
-const SK='kingdomReborn.sync',BK='kingdomReborn.preSync';
+const SK='kingdomReborn.sync',BK='kingdomReborn.preSync',BASEK='kingdomReborn.syncBase';
 const ready=()=>!!(CFG.url&&CFG.key);
 let M=(()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return {}}})();
 const putM=()=>{try{localStorage.setItem(SK,JSON.stringify(M))}catch(e){}};
@@ -20,6 +20,50 @@ const device=()=>/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'phone'
 const ago=t=>{if(!t)return 'never';const s=Math.round((Date.now()-t)/1000);return s<45?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()};
 const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
 
+/* ---------- three-way merge: keep what changed on each device since the last sync ---------- */
+const getBase=()=>{try{return localStorage.getItem(BASEK)}catch(e){return null}};
+const setBase=str=>{try{localStorage.setItem(BASEK,str)}catch(e){}};
+const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const same=(x,y)=>x===y||JSON.stringify(x)===JSON.stringify(y);
+const ADD=new Set(['xp','earned','fun','focusMin','opened','won']); // counters: both devices' gains count
+function mergeArr(b,l,r){
+  const all=l.concat(r);
+  if(all.length&&all.every(x=>isObj(x)&&x.id!=null)){
+    const bm=new Map(b.filter(x=>isObj(x)&&x.id!=null).map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),out=[];
+    for(const id of [...rm.keys(),...[...lm.keys()].filter(k=>!rm.has(k))]){
+      const bv=bm.get(id),lv=lm.get(id),rv=rm.get(id);
+      if(lv===undefined&&bv!==undefined&&same(rv,bv))continue; // deleted here, untouched there
+      if(rv===undefined&&bv!==undefined&&same(lv,bv))continue; // deleted there, untouched here
+      const v=merge3(bv,lv,rv);if(v!==undefined)out.push(v)}
+    return out}
+  if(all.every(x=>x===null||typeof x!=='object')){
+    const out=r.filter(x=>!(b.includes(x)&&!l.includes(x)));       // removed here
+    for(const x of l)if(!out.includes(x)&&!b.includes(x))out.push(x); // added here
+    return out}
+  // lists without ids (chat messages): keep the one that extends the other, else the longer
+  if(same(l.slice(0,r.length),r))return l;if(same(r.slice(0,l.length),l))return r;return l.length>=r.length?l:r}
+function merge3(b,l,r,key){
+  if(same(l,r))return l;
+  if(b!==undefined&&same(l,b))return r;
+  if(b!==undefined&&same(r,b))return l;
+  if(l===undefined||l===null)return r;if(r===undefined||r===null)return l;
+  if(isObj(l)&&isObj(r)){const bb=isObj(b)?b:{},out={};
+    for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const bv=bb[k],lv=l[k],rv=r[k];
+      if(lv===undefined&&bv!==undefined&&same(rv,bv))continue;
+      if(rv===undefined&&bv!==undefined&&same(lv,bv))continue;
+      const v=merge3(bv,lv,rv,k);if(v!==undefined)out[k]=v}
+    return out}
+  if(Array.isArray(l)&&Array.isArray(r))return mergeArr(Array.isArray(b)?b:[],l,r);
+  if(typeof l==='number'&&typeof r==='number'){if(ADD.has(key)){const bn=typeof b==='number'?b:0;return Math.max(0,l+r-bn)}return Math.max(l,r)}
+  if(typeof l==='boolean'&&typeof r==='boolean')return l||r;
+  return l}
+function mergeIn(r){const base=getBase();
+  try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BK,JSON.stringify({t:Date.now(),data:cur}))}catch(e){}
+  const merged=merge3(base?JSON.parse(base):undefined,JSON.parse(JSON.stringify(S)),r.data.s);
+  applying=true;try{localStorage.setItem(KEY,JSON.stringify(merged));load();save()}finally{applying=false}
+  if(window.closeModal&&!$('#modal').classList.contains('hidden')&&!typing())closeModal();
+  render();toast('<div>🔄 <b>Merged</b> changes from your other device</div>')}
+
 async function rpc(fn,body){
   const h={'Content-Type':'application/json',apikey:CFG.key};if(/^eyJ/.test(CFG.key))h.Authorization='Bearer '+CFG.key;
   const r=await fetch(`${CFG.url}/rest/v1/rpc/${fn}`,{method:'POST',headers:h,body:JSON.stringify(body),cache:'no-store'});
@@ -29,7 +73,7 @@ function apply(r){
   try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BK,JSON.stringify({t:Date.now(),data:cur}))}catch(e){}
   applying=true;
   try{localStorage.setItem(KEY,JSON.stringify(r.data.s));load();save()}finally{applying=false}
-  M.rev=r.rev;M.h=hash(JSON.stringify(S));M.t=r.data.t||Date.parse(r.updated_at)||Date.now();putM();
+  M.rev=r.rev;const now=JSON.stringify(S);M.h=hash(now);setBase(now);M.t=r.data.t||Date.parse(r.updated_at)||Date.now();putM();
   if(window.closeModal&&!$('#modal').classList.contains('hidden')&&!typing())closeModal();
   render();toast('<div>🔄 <b>Synced</b> from your other device</div>')}
 
@@ -37,7 +81,7 @@ async function push(base){
   const cur=JSON.stringify(S),h=hash(cur);
   if(!M.t)M.t=Date.now();
   const r=(await rpc('kr_push',{p_code:M.code,p_base:base||0,p_data:{v:1,t:M.t,s:JSON.parse(cur)},p_device:device()}))[0];
-  if(r&&r.ok){M.rev=r.rev;M.h=h;putM();return true}
+  if(r&&r.ok){M.rev=r.rev;M.h=h;setBase(cur);putM();return true}
   again=true;return false}
 
 async function sync(){
@@ -50,11 +94,11 @@ async function sync(){
       if(!r){toast('No kingdom found with that code. Check it and try again.');M={};putM();busy=false;render();return}
       M.join=false;apply(r)}
     else if(r&&r.rev>(M.rev||0)){
-      if(!dirty){if(!typing())apply(r);else again=true}
-      else if(((r.data&&r.data.t)||0)>=(M.t||0)){ // newest edit wins; the other version is kept as a backup
-        if(!typing())apply(r);else again=true}
-      else await push(r.rev)}
+      if(typing())again=true;
+      else if(!dirty)apply(r);
+      else{mergeIn(r);await push(r.rev)}} // both devices changed: merge them, then share the result
     else if(dirty||!r)await push(r?r.rev:0);
+    else if(!getBase())setBase(JSON.stringify(S));
     M.at=Date.now();err='';putM()}
   catch(e){err=e.message||'failed'}
   busy=false;ui();
@@ -128,6 +172,6 @@ window.addEventListener('online',()=>sync());
 window.addEventListener('focus',()=>sync());
 setInterval(()=>{if(document.visibilityState==='visible')sync()},45000);
 setTimeout(sync,800);
-window.Sync={sync,cfg:CFG,state:()=>M,fmtCode};
+window.Sync={sync,cfg:CFG,state:()=>M,fmtCode,merge3};
 render();
 })();
