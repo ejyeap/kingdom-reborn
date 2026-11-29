@@ -133,7 +133,7 @@ function vQuests(){const done=LINE.filter(q=>S.line[q.id]).length;let curShown=f
   const open=S.custom.filter(q=>!q.doneDate),fin=S.custom.filter(q=>q.doneDate);
   if(!open.length)h+=`<div class="card small muted">No personal quests yet. Got something big you’re avoiding? Tap <b>+ Add</b> and we’ll shrink it to a tiny first step.</div>`;
   open.forEach(q=>h+=qCard(q,{area:'custom'}));
-  if(fin.length)h+=`<details class="card"><summary class="small muted">Completed (${fin.length})</summary>${fin.slice(-15).reverse().map(q=>`<div class="small" style="padding:6px 0">✓ ${esc(q.t)} <span class="tiny muted">${q.doneDate}</span></div>`).join('')}</details>`;
+  if(fin.length)h+=`<details class="card"><summary class="small muted">Completed (${fin.length})</summary>${fin.slice(-15).reverse().map(q=>`<div class="small row between" style="padding:6px 0"><span>✓ ${esc(q.t)} <span class="tiny muted">${q.doneDate}</span></span><button class="btn sm ghost" data-a="undo" data-v="${esc(q.id)}">↩️ Undo</button></div>`).join('')}</details>`;
   h+=`<div class="section-t"><h3>⚔️ Side quest board</h3><span class="tiny muted">tap + to add to today</span></div>`;
   const d=day();
   ['work','body','heart'].forEach(a=>{h+=`<p class="small" style="margin:12px 2px 6px;color:${AREAS[a].c}">${AREAS[a].ic} ${AREAS[a].name}</p>`;

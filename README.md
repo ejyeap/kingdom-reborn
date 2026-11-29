@@ -17,6 +17,7 @@ Plain HTML/CSS/JS, no build step. Scripts load in this order (later files extend
 | `sync.js` | Optional phone ⇄ computer sync through Supabase, using a private sync code |
 | `hero.js` | Coins (1 per 5 XP), pixel-art hero with 100 gear items in 5 slots, Armory, Reward shop, coin-pack placeholder (no payments), Win the day (any 3 things), Simple mode |
 | `realm.js` | Treasury, Home and Army grow 20 levels each from Money/Personal finance, Systems and People quests; pixel map of Malaysia with swim school branches |
+| `undo.js` | 10-second Undo bar after every completion (restores everything, victories included); unticking later reverses that completion's XP, coins, fitness, chest and won day |
 | `voice.js` | Floating mic: spoken instructions become quest changes (offline rules, or Claude via the Keeper key when online), plus quest tags and tag filters |
 | `sw.js` | Offline cache. Bump `VERSION` whenever files change |
 | `supabase/sync.sql` | Database setup for sync |

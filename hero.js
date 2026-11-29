@@ -216,7 +216,7 @@ function winsToday(){const k=dayKey(),d=day();let n=(d.done||[]).length;
 function winCheck(){const k=dayKey();S.wonDays=S.wonDays||{};if(S.wonDays[k]||winsToday()<3)return;
   S.wonDays[k]=1;S.coins=(S.coins||0)+10;
   if(window.Juice){const j=Juice.J();j.chests.push({id:'w'+Date.now().toString(36),t:'silver',date:k})}
-  save();setTimeout(()=>{burst(70);sound(3);toast(`<div>🏆 <b>Day won!</b> Three real things done.</div><div class="tiny muted">+10 🪙 and a Silver Chest. Anything else today is a bonus.</div>`)},1200)}
+  save();setTimeout(()=>{if(!(S.wonDays||{})[k])return;burst(70);sound(3);toast(`<div>🏆 <b>Day won!</b> Three real things done.</div><div class="tiny muted">+10 🪙 and a Silver Chest. Anything else today is a bonus.</div>`)},1200)}
 function winCard(){const n=winsToday(),won=S.wonDays&&S.wonDays[dayKey()];
   return `<div class="card wincard ${won?'won':''}"><div class="wchero" data-a="armory" role="button" aria-label="Your hero">${heroSvg(1.5)}</div>
   <div style="flex:1;min-width:0"><b>${won?'🏆 Day won!':'🏆 Win the day'}</b>
@@ -307,7 +307,8 @@ render=function(){coinTick();fitTick();winCheck();const r=_render();coinPill();r
 
 /* ---------- level-ups wait for the open screen (voice question, armory, chest) to close ---------- */
 const _levelUp=levelUp;let pendingLU=null;
-levelUp=function(l,prev){if(!$('#modal').classList.contains('hidden')){pendingLU=pendingLU?[l,pendingLU[1]]:[l,prev];return}_levelUp(l,prev)};
+levelUp=function(l,prev){if(lvlOf(S.xp)<l){pendingLU=null;return} // an undo took the XP back
+  if(!$('#modal').classList.contains('hidden')){pendingLU=pendingLU?[l,pendingLU[1]]:[l,prev];return}_levelUp(l,prev)};
 const _closeModal=closeModal;
 closeModal=function(){_closeModal();if(pendingLU){const [l,p]=pendingLU;pendingLU=null;setTimeout(()=>levelUp(l,p),300)}};
 
