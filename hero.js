@@ -4,8 +4,9 @@
    The hero starts round and bare (one leaf). Coins buy gear in 5 slots, 20 items each.
    Coins also buy real-life rewards you choose. Coin packs for cash are a placeholder only. */
 (function(){
-/* ---------- pixel engine ---------- */
-const W=40,H=48,OUT='#1c1420';
+/* ---------- pixel engine (shared with realm.js) ---------- */
+let W=40,H=56;const OUT='#1c1420';const HW=40,HH=56;
+const canvas=(w,h)=>{W=w;H=h};
 const SKIN={m:'#f2c29b',l:'#ffdcbf',d:'#d9a07a'},HAIR={m:'#4a3020',l:'#6b4630',d:'#2e1c12'},LEAF={m:'#4fae4a',l:'#7fd46a',d:'#2f7a34'};
 const WOOD={m:'#8a5a34',l:'#b07a4b',d:'#5e3b20'},GRIP={m:'#4a3426',l:'#6a4a36',d:'#2e1f16'};
 const G=()=>new Map();
@@ -17,42 +18,52 @@ function ell(g,cx,cy,rx,ry,p,clip){
     px(g,x,y,typeof p==='string'?p:typeof p==='function'?p(x,y,nx,ny):shade(p,nx,ny))}}
 function rect(g,x0,y0,x1,y1,p){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)
   px(g,x,y,typeof p==='string'?p:typeof p==='function'?p(x,y):x===x0&&x1>x0?p.l:x===x1&&x1>x0?p.d:p.m)}
+function outline(g,out){for(const k of g.keys()){const x=k%W,y=(k-x)/W;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||X>=W||Y<0||Y>=H)continue;const kk=Y*W+X;if(!g.has(kk))out.set(kk,OUT)}}}
 function compose(layers){const out=new Map();
-  for(const L of layers){if(!L)continue;const g=L.g||L;
-    if(L.ol!==false)for(const k of g.keys()){const x=k%W,y=(k-x)/W;
-      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||X>=W||Y<0||Y>=H)continue;const kk=Y*W+X;if(!g.has(kk))out.set(kk,OUT)}}
-    for(const [k,c] of g)out.set(k,c)}
+  for(const L of layers){if(!L)continue;const g=L.g||L;if(L.ol!==false)outline(g,out);for(const [k,c] of g)out.set(k,c)}
   return out}
+function shift(g,dx,dy){const o=G();for(const [k,c] of g){const x=k%W,y=(k-x)/W;px(o,x+dx,y+dy,c)}return o}
+function rowsSvg(map,x0,y0,x1,y1){let s='';for(let y=y0;y<=y1;y++){let x=x0;while(x<=x1){const c=map.get(y*W+x);if(!c){x++;continue}let n=1;while(x+n<=x1&&map.get(y*W+x+n)===c)n++;s+=`<rect x="${x-x0}" y="${y-y0}" width="${n}" height="1" fill="${c}"/>`;x+=n}}return s}
 function svg(map,scale,crop,cls,fit){let x0=0,y0=0,x1=W-1,y1=H-1;
   if(crop){x0=W;y0=H;x1=0;y1=0;for(const k of map.keys()){const x=k%W,y=(k-x)/W;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(x1<x0)return ''}
-  const w=x1-x0+1,h=y1-y0+1;let s=`<svg class="px ${cls||''}" width="${fit||Math.round(w*scale)}" height="${fit||Math.round(h*scale)}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">`;
-  for(let y=y0;y<=y1;y++){let x=x0;while(x<=x1){const c=map.get(y*W+x);if(!c){x++;continue}let n=1;while(x+n<=x1&&map.get(y*W+x+n)===c)n++;s+=`<rect x="${x-x0}" y="${y-y0}" width="${n}" height="1" fill="${c}"/>`;x+=n}}
+  const w=x1-x0+1,h=y1-y0+1;
+  return `<svg class="px ${cls||''}" width="${fit||Math.round(w*scale)}" height="${fit||Math.round(h*scale)}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">`+rowsSvg(map,x0,y0,x1,y1)+'</svg>'}
+// a scene of animated parts: [{map, cls}] each drawn as its own <g>
+function svgGroups(parts,scale,cls){let s=`<svg class="px ${cls||''}" width="${Math.round(W*scale)}" height="${Math.round(H*scale)}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">`;
+  for(const p of parts)if(p&&p.map&&p.map.size)s+=`<g class="${p.cls||''}">${rowsSvg(p.map,0,0,W-1,H-1)}</g>`;
   return s+'</svg>'}
 
-/* ---------- the body ---------- */
+/* ---------- the body: fitness 0 (round, thick limbs, round face) to 100 (lean, six-pack) ---------- */
 const lerp=(a,b,t)=>a+(b-a)*t;
-let BM={chX:11.2,chY:9.6,chC:29,beX:11.2,beY:9.6,beC:29,armX:3.4,F:0}; // current body metrics, used by armor too
-function metrics(F){const t=Math.max(0,Math.min(100,F))/100;
-  return{F,chX:lerp(11.2,9.6,t),chY:lerp(9.6,6.2,t),chC:lerp(29,25,t),beX:lerp(11.2,6.9,t),beY:lerp(9.6,7,t),beC:lerp(29,30.6,t),armX:lerp(3.4,2.8,t)}}
-function body(F){BM=metrics(F||0);const arms=G(),legs=G(),torso=G(),head=G(),hands=G(),face=G(),hair=G(),leaf=G();
-  ell(arms,8.5,28,BM.armX,7.6,SKIN);ell(arms,31.5,28,BM.armX,7.6,SKIN);
-  if(F>=50){ell(arms,10.4,22.4,3.3,2.7,SKIN);ell(arms,29.6,22.4,3.3,2.7,SKIN)} // shoulders
-  rect(legs,14,37,18,43,SKIN);rect(legs,21,37,25,43,SKIN);ell(legs,15.5,44.5,3.4,2,SKIN);ell(legs,24.5,44.5,3.4,2,SKIN);
-  ell(torso,20,BM.chC,BM.chX,BM.chY,SKIN);ell(torso,20,BM.beC,BM.beX,BM.beY,SKIN);
-  ell(head,20,12.5,7.6,7.6,SKIN);
-  ell(hands,8.5,35.5,2.7,2.7,SKIN);
-  ell(hair,20,7.6,7.9,4.1,HAIR,(x,y)=>y<=8);[[16,3],[19,2],[20,3],[23,3]].forEach(([x,y])=>px(hair,x,y,HAIR.m));
+function metrics(F){const t=Math.max(0,Math.min(100,F||0))/100,armL=lerp(7.4,10.9,t),legL=lerp(15,17.4,t);
+  return{F,t,headX:lerp(8.4,6.0,t),headY:lerp(8,7.4,t),
+    chX:lerp(11.9,7.4,t),chY:lerp(10.2,6.6,t),chC:lerp(29.4,25.4,t),beX:lerp(11.9,5.2,t),beY:lerp(10.2,7.6,t),beC:lerp(29.8,31.4,t),
+    armX:lerp(4.2,2.1,t),armL,armR:40-armL,handR:lerp(3.1,2.1,t),
+    thighX:lerp(4.6,2.2,t),calfX:lerp(3.6,1.8,t),legL,legR:40-legL,footX:lerp(3.8,2.7,t)}}
+let BM=metrics(0); // current body, which the gear follows
+function body(F){const m=BM=metrics(F);const t=m.t;const arms=G(),legs=G(),torso=G(),head=G(),hands=G(),face=G(),hair=G(),leaf=G();
+  ell(arms,m.armL,28.6,m.armX,7.9,SKIN);ell(arms,m.armR,28.6,m.armX,7.9,SKIN);
+  if(t>=0.5){ell(arms,m.armL+0.8,22.8,m.armX+1,2.6,SKIN);ell(arms,m.armR-0.8,22.8,m.armX+1,2.6,SKIN)} // shoulders
+  for(const [x,sgn] of [[m.legL,-1],[m.legR,1]]){ell(legs,x,41.6,m.thighX,5.4,SKIN);ell(legs,x,47.8,m.calfX,4.6,SKIN);ell(legs,x+0.9*sgn,52.9,m.footX,1.9,SKIN)}
+  ell(torso,20,m.chC,m.chX,m.chY,SKIN);ell(torso,20,m.beC,m.beX,m.beY,SKIN);if(t>0.35)rect(torso,18,18,21,21,SKIN);
+  ell(head,20,12.5,m.headX,m.headY,SKIN);if(t<0.4)ell(head,20,19.4,lerp(6.2,4,t*2.5),2.4,SKIN); // round cheeks, double chin
+  ell(hands,m.armL,36.2,m.handR,m.handR,SKIN);
+  ell(hair,20,7.6,m.headX+0.3,4.1,HAIR,(x,y)=>y<=8);[[16,3],[19,2],[20,3],[23,3]].forEach(([x,y])=>px(hair,x,y,HAIR.m));
   [[17,12],[17,13],[22,12],[22,13]].forEach(([x,y])=>px(face,x,y,'#1d1d2b'));
-  [[15,15],[16,15],[23,15],[24,15]].forEach(([x,y])=>px(face,x,y,'#ef9a8c'));
+  const bl=t<0.5?[[15,15],[16,15],[23,15],[24,15]]:[[16,15],[23,15]];bl.forEach(([x,y])=>px(face,x,y,'#ef9a8c'));
   [[18,15],[21,15],[19,16],[20,16]].forEach(([x,y])=>px(face,x,y,'#8a3a34'));
-  if(F<40){rect(face,17,19,22,19,SKIN.d);[[15,25],[16,25],[23,25],[24,25]].forEach(([x,y])=>px(face,x,y,SKIN.d));rect(face,14,35,25,35,SKIN.d)} // double chin, chest and belly folds
-  if(F<60){px(face,19,31,SKIN.d);px(face,20,31,SKIN.d)} // navel
-  if(F>=60){for(let y=27;y<=33;y++){px(face,19,y,SKIN.d);px(face,20,y,SKIN.d)}rect(face,17,30,22,30,SKIN.d);[[17,28],[22,28],[17,32],[22,32]].forEach(([x,y])=>px(face,x,y,SKIN.l))}
-  if(F>=80){rect(face,16,27,23,27,SKIN.d);rect(face,17,33,22,33,SKIN.d);rect(face,14,24,18,24,SKIN.d);rect(face,21,24,25,24,SKIN.d);[[17,26],[22,26],[17,29],[22,29],[17,31],[22,31],[15,23],[24,23]].forEach(([x,y])=>px(face,x,y,SKIN.l))} // six-pack and chest
-  ell(leaf,20,39.4,4.2,3.2,LEAF);px(leaf,19,43,LEAF.m);px(leaf,20,43,LEAF.m);for(let y=37;y<=42;y++)px(leaf,20,y,LEAF.d);px(leaf,20,36,LEAF.d);
+  if(t>=0.6){px(face,Math.round(20-m.headX)+1,16,SKIN.d);px(face,Math.round(20+m.headX)-2,16,SKIN.d)} // cheekbones
+  if(t<0.4){rect(face,17,19,22,19,SKIN.d);[[15,25],[16,25],[23,25],[24,25]].forEach(([x,y])=>px(face,x,y,SKIN.d));rect(face,13,35,26,35,SKIN.d);rect(face,14,36,25,36,SKIN.l)} // chin, chest and belly folds
+  if(t<0.6){px(face,19,31,SKIN.d);px(face,20,31,SKIN.d)} // navel
+  if(t>=0.6){for(let y=27;y<=34;y++){px(face,19,y,SKIN.d);px(face,20,y,SKIN.d)}rect(face,17,30,22,30,SKIN.d);[[17,28],[22,28],[17,32],[22,32]].forEach(([x,y])=>px(face,x,y,SKIN.l))}
+  if(t>=0.8){rect(face,16,27,23,27,SKIN.d);rect(face,17,33,22,33,SKIN.d);rect(face,14,24,18,24,SKIN.d);rect(face,21,24,25,24,SKIN.d);[[17,26],[22,26],[17,29],[22,29],[17,31],[22,31],[15,23],[24,23]].forEach(([x,y])=>px(face,x,y,SKIN.l))} // six-pack and chest
+  if(t>=0.5){const L=Math.round(m.armL),R=Math.round(m.armR)-1;[[L-1,25],[L-1,26],[R+1,25],[R+1,26]].forEach(([x,y])=>px(face,x,y,SKIN.l));[[L,27],[R,27]].forEach(([x,y])=>px(face,x,y,SKIN.d))} // biceps
+  if(t<0.3){[[Math.round(m.legL)-1,41],[Math.round(m.legR),41]].forEach(([x,y])=>px(face,x,y,SKIN.l))} // chubby knees
+  ell(leaf,20,39.6,lerp(4.4,3.4,t),3.2,LEAF);px(leaf,19,43,LEAF.m);px(leaf,20,43,LEAF.m);for(let y=37;y<=42;y++)px(leaf,20,y,LEAF.d);px(leaf,20,36,LEAF.d);
   return {arms,legs,torso,head,hands,face,hair,leaf}}
 
-/* ---------- gear shapes ---------- */
+/* ---------- gear shapes (follow the body) ---------- */
 const HELM={
   cap(g,p){ell(g,20,9.5,8.6,6,p,(x,y)=>y<=10);rect(g,11,10,28,10,p.a)},
   hood(g,p){ell(g,20,12.5,9,9.2,p,(x,y)=>{const nx=(x+.5-20)/5.4,ny=(y+.5-14.5)/5.8;return !(nx*nx+ny*ny<=1&&y>=8)})},
@@ -61,29 +72,30 @@ const HELM={
   crown(g,p){ell(g,20,9.5,8.6,6,p,(x,y)=>y<=10);rect(g,12,4,27,6,p.a);[12,16,19,20,23,27].forEach(x=>{for(let y=1;y<=3;y++)if(y>1||x===19||x===20||x===12||x===27)px(g,x,y,p.a)});px(g,19,5,p.g||'#e5484d');px(g,20,5,p.g||'#e5484d')}
 };
 const torsoClip=(x,y)=>y>=21&&y<=37;
-const AX=()=>Math.max(BM.chX,BM.beX)+0.5,AY=()=>9.8,AC=()=>29.4;
+const AX=()=>Math.max(BM.chX,BM.beX)+0.6,AY=()=>9.8,AC=()=>29.4;
 const ARMOR={
   tunic(g,p){ell(g,20,AC(),AX(),AY(),p,(x,y)=>torsoClip(x,y)&&!(y<=23&&Math.abs(x+.5-20)<=3-(y-21)));ell(g,20,AC(),AX(),AY(),p.a,(x,y)=>y===33)},
   vest(g,p){ell(g,20,AC(),AX(),AY(),p,(x,y)=>torsoClip(x,y)&&!(Math.abs(x+.5-20)<=2&&y<=34));[[17,25],[17,29],[22,25],[22,29]].forEach(([x,y])=>px(g,x,y,p.a))},
   chain(g,p){ell(g,20,AC(),AX(),AY(),(x,y,nx,ny)=>(x+y)%2?p.m:(nx*0.55+ny*0.85>0.5?p.d:p.l),torsoClip);ell(g,20,AC(),AX(),AY(),p.a,(x,y)=>y===34)},
   breast(g,p){ell(g,20,AC(),AX(),AY(),p,torsoClip);for(let y=22;y<=34;y++){px(g,19,y,p.l)}[[19,26],[20,26],[18,27],[21,27],[19,28],[20,28],[19,27],[20,27]].forEach(([x,y])=>px(g,x,y,p.a))},
-  royal(g,p){ARMOR.breast(g,p);rect(g,12,35,27,38,(x)=>x%2?p.a:p.d)}
+  royal(g,p){ARMOR.breast(g,p);const x0=Math.round(20-AX()+2);rect(g,x0,35,39-x0,38,(x)=>x%2?p.a:p.d)}
 };
 const PAUL=new Set(['breast','royal']);
-const band=(g,cx,y0,y1,p)=>ell(g,cx,28,3.9,7.9,p,(x,y)=>y>=y0&&y<=y1);
+const band=(g,cx,y0,y1,p)=>ell(g,cx,28.6,BM.armX+0.6,8.1,p,(x,y)=>y>=y0&&y<=y1);
 const BRACE={
-  bands(g,p){band(g,8.5,29,32,p);band(g,31.5,29,32,p)},
-  wraps(g,p){const f=(x,y)=>y%2?p.l:p.d;band(g,8.5,27,33,f);band(g,31.5,27,33,f)},
-  spiked(g,p){BRACE.bands(g,p);[[4,29],[3,30],[4,31],[35,29],[36,30],[35,31]].forEach(([x,y])=>px(g,x,y,p.l))},
-  gauntlets(g,p){band(g,8.5,28,33,p);band(g,31.5,28,33,p);ell(g,8.5,35.5,3,3,p)},
-  gem(g,p){BRACE.bands(g,p);[[8,30],[8,31],[31,30],[31,31]].forEach(([x,y])=>px(g,x,y,p.a))}
+  bands(g,p){band(g,BM.armL,29,32,p);band(g,BM.armR,29,32,p)},
+  wraps(g,p){const f=(x,y)=>y%2?p.l:p.d;band(g,BM.armL,27,33,f);band(g,BM.armR,27,33,f)},
+  spiked(g,p){BRACE.bands(g,p);const L=Math.round(BM.armL-BM.armX-1);[[0,29],[-1,30],[0,31]].forEach(([dx,y])=>{px(g,L+dx,y,p.l);px(g,39-L-dx,y,p.l)})},
+  gauntlets(g,p){band(g,BM.armL,28,33,p);band(g,BM.armR,28,33,p);ell(g,BM.armL,36.2,BM.handR+0.4,BM.handR+0.4,p)},
+  gem(g,p){BRACE.bands(g,p);const L=Math.round(BM.armL-0.5);[[L,30],[L,31],[39-L,30],[39-L,31]].forEach(([x,y])=>px(g,x,y,p.a))}
 };
+const SIDES=()=>[[BM.legL,-1],[BM.legR,1]];
 const SHOE={
-  sandals(g,p){rect(g,12,47,18,47,p.d);rect(g,21,47,27,47,p.d);rect(g,13,44,18,44,p.m);rect(g,21,44,26,44,p.m);px(g,16,43,p.m);px(g,23,43,p.m)},
-  shoes(g,p){ell(g,15.5,44.8,3.8,2.4,p);ell(g,24.5,44.8,3.8,2.4,p)},
-  boots(g,p){rect(g,13,39,19,43,p);rect(g,20,39,26,43,p);SHOE.shoes(g,p);rect(g,13,39,19,39,p.a);rect(g,20,39,26,39,p.a)},
-  greaves(g,p){rect(g,13,36,19,43,p);rect(g,20,36,26,43,p);SHOE.shoes(g,p);ell(g,16,37.5,3,1.7,p.a);ell(g,24,37.5,3,1.7,p.a)},
-  winged(g,p){SHOE.boots(g,p);const w=p.w||'#ffffff';[[11,40],[10,39],[9,38],[10,40],[11,41],[9,39]].forEach(([x,y])=>{px(g,x,y,w);px(g,39-x,y,w)})}
+  sandals(g,p){for(const [x,s] of SIDES()){const c=x+0.9*s;rect(g,Math.round(c-BM.footX),55,Math.round(c+BM.footX)-1,55,p.d);rect(g,Math.round(x-BM.calfX),51,Math.round(x+BM.calfX)-1,51,p.m)}},
+  shoes(g,p){for(const [x,s] of SIDES())ell(g,x+0.9*s,53,BM.footX+0.5,2.3,p)},
+  boots(g,p){for(const [x] of SIDES()){const w=BM.calfX+0.8;rect(g,Math.round(x-w),46,Math.round(x+w)-1,51,p);rect(g,Math.round(x-w),46,Math.round(x+w)-1,46,p.a)}SHOE.shoes(g,p)},
+  greaves(g,p){for(const [x] of SIDES()){const w=Math.max(BM.calfX,BM.thighX*0.85)+0.8;rect(g,Math.round(x-w),42,Math.round(x+w)-1,51,p);ell(g,x,42.6,w+0.4,1.6,p.a)}SHOE.shoes(g,p)},
+  winged(g,p){SHOE.boots(g,p);const w=p.w||'#ffffff',x0=Math.round(BM.legL-BM.calfX-1.6);[[0,1],[-1,0],[-2,-1],[-1,1],[0,2],[-2,0]].forEach(([dx,dy])=>{px(g,x0+dx,47+dy,w);px(g,39-(x0+dx),47+dy,w)})}
 };
 const WEAP={
   stick(g,p){rect(g,31,14,32,41,p);px(g,30,22,p.d);px(g,33,30,p.d)},
@@ -126,21 +138,22 @@ for(const s of SLOT_ORDER)SLOTS[s].items.forEach(([n,shape,mat],i)=>{const id=s+
 
 /* ---------- drawing the hero ---------- */
 const H_=()=>S.hero||(S.hero={owned:{},eq:{}});
-function itemLayer(it){const g=G();SLOTS[it.slot].draw[it.shape](g,M[it.mat]);return g}
+function itemLayer(it){const g=G();SLOTS[it.slot].draw[it.shape](g,M[it.mat]);
+  if(it.slot==='weapon'){const dx=Math.round(BM.armR-31.5);return dx?shift(g,dx,0.7):shift(g,0,0.7)}return g}
 const cache=new Map();
-function heroMap(eq,F){if(F==null)F=fitOf();F=Math.round(F/10)*10;const key=F+'|'+SLOT_ORDER.map(s=>eq[s]||'').join('|');if(cache.has(key))return cache.get(key);
+function heroMap(eq,F){canvas(HW,HH);if(F==null)F=fitOf();F=Math.round(F/10)*10;const key=F+'|'+SLOT_ORDER.map(s=>eq[s]||'').join('|');if(cache.has(key))return cache.get(key);
   const b=body(F),I=s=>eq[s]&&ITEMS[eq[s]];const L=[b.arms,b.legs,b.torso,b.head,b.hands,{g:b.face,ol:false},b.hair,b.leaf];
   const sh=I('shoes'),ar=I('armor'),br=I('braces'),hl=I('helmet'),wp=I('weapon');
   if(sh)L.push(itemLayer(sh));
-  if(ar){L.push(itemLayer(ar));if(PAUL.has(ar.shape)){const p=G();ell(p,10.5,22.5,4,3,M[ar.mat]);ell(p,29.5,22.5,4,3,M[ar.mat]);L.push(p)}}
+  if(ar){L.push(itemLayer(ar));if(PAUL.has(ar.shape)){const p=G(),r=lerp(4,3,BM.t);ell(p,BM.armL+1.8,22.6,r,3,M[ar.mat]);ell(p,BM.armR-1.8,22.6,r,3,M[ar.mat]);L.push(p)}}
   if(br)L.push(itemLayer(br));
   if(hl)L.push(itemLayer(hl));
   if(wp)L.push(itemLayer(wp));
-  const rh=G();if(br&&br.shape==='gauntlets')ell(rh,31.5,35.5,3,3,M[br.mat]);else ell(rh,31.5,35.5,2.7,2.7,SKIN);L.push(rh);
+  const rh=G();if(br&&br.shape==='gauntlets')ell(rh,BM.armR,36.2,BM.handR+0.4,BM.handR+0.4,M[br.mat]);else ell(rh,BM.armR,36.2,BM.handR,BM.handR,SKIN);L.push(rh);
   const m=compose(L);if(cache.size>60)cache.clear();cache.set(key,m);return m}
-const heroSvg=(scale,eq,F)=>svg(heroMap(eq||H_().eq,F),scale,false,'hero');
+const heroSvg=(scale,eq,F)=>{const m=heroMap(eq||H_().eq,F);canvas(HW,HH);return svg(m,scale,false,'hero')};
 const iconCache={};
-function itemIcon(id){if(!iconCache[id]){const it=ITEMS[id];BM=metrics(0);let m=compose([itemLayer(it)]);
+function itemIcon(id){if(!iconCache[id]){canvas(HW,HH);const it=ITEMS[id];BM=metrics(0);let m=compose([itemLayer(it)]);
     if(it.slot==='braces'||it.slot==='shoes')m=new Map([...m].filter(([k])=>k%W<20)); // one arm / one foot reads better as an icon
     iconCache[id]=svg(m,1,true,'icon',40)}return iconCache[id]}
 function power(eq){return SLOT_ORDER.reduce((a,s)=>a+(eq[s]?ITEMS[eq[s]].tier+1:0),0)}
@@ -223,7 +236,7 @@ function armory(){const h=H_(),sel=armSel&&ITEMS[armSel],prev={...h.eq};if(sel)p
     :short>0?`<button class="btn block" disabled>Need ${short} more 🪙</button>`
     :`<button class="btn gold block" data-a="armbuy" data-v="${sel.id}">Buy for ${sel.price} 🪙</button>`;
   openModal(`<div class="row between"><h2>🛡️ Armory</h2><span class="pill">🪙 ${S.coins||0}</span></div>
-  <div class="armtop"><div class="armhero">${heroSvg(3.2,prev)}</div>
+  <div class="armtop"><div class="armhero">${heroSvg(2.9,prev)}</div>
     <div style="flex:1;min-width:0"><b class="serif" style="font-size:17px">${esc(heroTitle(h.eq))}</b><div class="tiny muted">Gear power ${power(h.eq)} · ${Object.keys(h.owned).length}/100 items</div>
     ${sel?`<div style="margin-top:10px"><b>${esc(sel.n)}</b><div class="tiny muted">${SLOTS[sel.slot].l} · ${owned?(on?'equipped':'owned'):sel.price+' 🪙'}</div></div>`:''}
     <div style="margin-top:10px">${action}</div></div></div>
@@ -278,7 +291,7 @@ const _vToday=vToday;
 vToday=function(){const h=_vToday();const i=h.indexOf('<div class="card');const c=winCard();return i<0?h+c:h.slice(0,i)+c+h.slice(i)};
 const _vKingdom=vKingdom;
 vKingdom=function(){const eq=H_().eq;
-  return `<div class="card herocard"><div class="hbig" data-a="armory" role="button" aria-label="Open the Armory">${heroSvg(4)}</div>
+  return `<div class="card herocard"><div class="hbig" data-a="armory" role="button" aria-label="Open the Armory">${heroSvg(3.4)}</div>
   <div style="flex:1;min-width:0"><div class="tiny muted">Your hero</div><b class="serif" style="font-size:19px;color:var(--gold2)">${esc(heroTitle(eq))}</b>
   <div class="tiny muted" style="margin-top:2px">Gear power ${power(eq)} · ${Object.keys(H_().owned).length}/100 items</div>
   ${fitCard()}
@@ -308,7 +321,7 @@ const css=document.createElement('style');css.textContent=`
 svg.hero,svg.icon{display:block;image-rendering:pixelated}
 .wincard{display:flex;gap:12px;align-items:center;border-color:rgba(242,193,78,.45)}
 .wincard.won{background:linear-gradient(180deg,rgba(242,193,78,.14),var(--card))}
-.wchero{flex:none;width:60px;height:72px;display:grid;place-items:end center;background:radial-gradient(ellipse at 50% 100%,rgba(242,193,78,.25),transparent 65%);border-radius:12px}
+.wchero{flex:none;width:60px;height:86px;display:grid;place-items:end center;background:radial-gradient(ellipse at 50% 100%,rgba(242,193,78,.25),transparent 65%);border-radius:12px}
 .wdots{display:flex;gap:6px;align-items:center;margin:6px 0 4px}
 .wdots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--gold);display:block}
 .wdots i.on{background:var(--gold);box-shadow:0 0 10px rgba(242,193,78,.6)}
@@ -346,6 +359,6 @@ svg.hero,svg.icon{display:block;image-rendering:pixelated}
 @media (prefers-reduced-motion:reduce){.hbig svg{animation:none}}`;document.head.appendChild(css);
 
 if(S.settings.simple==null){S.settings.simple=true;save();setTimeout(()=>toast('<div>✨ <b>Simple mode is on.</b></div><div class="tiny muted">Today now shows just your quests and the day’s wins. Turn it off any time in Me → Settings.</div>'),4200)}
-window.Hero={ITEMS,SLOTS,heroSvg,itemIcon,winsToday,power,heroTitle,fitOf,healthCount,fitTick};
+window.Hero={ITEMS,SLOTS,heroSvg,itemIcon,winsToday,power,heroTitle,fitOf,healthCount,fitTick,pix:{G,px,ell,rect,compose,outline,shift,canvas,svgGroups,lerp,OUT}};
 render();
 })();
