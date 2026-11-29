@@ -30,17 +30,25 @@ function svg(map,scale,crop,cls,fit){let x0=0,y0=0,x1=W-1,y1=H-1;
   return s+'</svg>'}
 
 /* ---------- the body ---------- */
-function body(){const arms=G(),legs=G(),torso=G(),head=G(),hands=G(),face=G(),hair=G(),leaf=G();
-  ell(arms,8.5,28,3.4,7.6,SKIN);ell(arms,31.5,28,3.4,7.6,SKIN);
+const lerp=(a,b,t)=>a+(b-a)*t;
+let BM={chX:11.2,chY:9.6,chC:29,beX:11.2,beY:9.6,beC:29,armX:3.4,F:0}; // current body metrics, used by armor too
+function metrics(F){const t=Math.max(0,Math.min(100,F))/100;
+  return{F,chX:lerp(11.2,9.6,t),chY:lerp(9.6,6.2,t),chC:lerp(29,25,t),beX:lerp(11.2,6.9,t),beY:lerp(9.6,7,t),beC:lerp(29,30.6,t),armX:lerp(3.4,2.8,t)}}
+function body(F){BM=metrics(F||0);const arms=G(),legs=G(),torso=G(),head=G(),hands=G(),face=G(),hair=G(),leaf=G();
+  ell(arms,8.5,28,BM.armX,7.6,SKIN);ell(arms,31.5,28,BM.armX,7.6,SKIN);
+  if(F>=50){ell(arms,10.4,22.4,3.3,2.7,SKIN);ell(arms,29.6,22.4,3.3,2.7,SKIN)} // shoulders
   rect(legs,14,37,18,43,SKIN);rect(legs,21,37,25,43,SKIN);ell(legs,15.5,44.5,3.4,2,SKIN);ell(legs,24.5,44.5,3.4,2,SKIN);
-  ell(torso,20,29,11.2,9.6,SKIN);
+  ell(torso,20,BM.chC,BM.chX,BM.chY,SKIN);ell(torso,20,BM.beC,BM.beX,BM.beY,SKIN);
   ell(head,20,12.5,7.6,7.6,SKIN);
   ell(hands,8.5,35.5,2.7,2.7,SKIN);
   ell(hair,20,7.6,7.9,4.1,HAIR,(x,y)=>y<=8);[[16,3],[19,2],[20,3],[23,3]].forEach(([x,y])=>px(hair,x,y,HAIR.m));
   [[17,12],[17,13],[22,12],[22,13]].forEach(([x,y])=>px(face,x,y,'#1d1d2b'));
   [[15,15],[16,15],[23,15],[24,15]].forEach(([x,y])=>px(face,x,y,'#ef9a8c'));
   [[18,15],[21,15],[19,16],[20,16]].forEach(([x,y])=>px(face,x,y,'#8a3a34'));
-  rect(face,17,19,22,19,SKIN.d);[[19,31],[20,31],[15,25],[16,25],[23,25],[24,25]].forEach(([x,y])=>px(face,x,y,SKIN.d));rect(face,14,35,25,35,SKIN.d);
+  if(F<40){rect(face,17,19,22,19,SKIN.d);[[15,25],[16,25],[23,25],[24,25]].forEach(([x,y])=>px(face,x,y,SKIN.d));rect(face,14,35,25,35,SKIN.d)} // double chin, chest and belly folds
+  if(F<60){px(face,19,31,SKIN.d);px(face,20,31,SKIN.d)} // navel
+  if(F>=60){for(let y=27;y<=33;y++){px(face,19,y,SKIN.d);px(face,20,y,SKIN.d)}rect(face,17,30,22,30,SKIN.d);[[17,28],[22,28],[17,32],[22,32]].forEach(([x,y])=>px(face,x,y,SKIN.l))}
+  if(F>=80){rect(face,16,27,23,27,SKIN.d);rect(face,17,33,22,33,SKIN.d);rect(face,14,24,18,24,SKIN.d);rect(face,21,24,25,24,SKIN.d);[[17,26],[22,26],[17,29],[22,29],[17,31],[22,31],[15,23],[24,23]].forEach(([x,y])=>px(face,x,y,SKIN.l))} // six-pack and chest
   ell(leaf,20,39.4,4.2,3.2,LEAF);px(leaf,19,43,LEAF.m);px(leaf,20,43,LEAF.m);for(let y=37;y<=42;y++)px(leaf,20,y,LEAF.d);px(leaf,20,36,LEAF.d);
   return {arms,legs,torso,head,hands,face,hair,leaf}}
 
@@ -53,11 +61,12 @@ const HELM={
   crown(g,p){ell(g,20,9.5,8.6,6,p,(x,y)=>y<=10);rect(g,12,4,27,6,p.a);[12,16,19,20,23,27].forEach(x=>{for(let y=1;y<=3;y++)if(y>1||x===19||x===20||x===12||x===27)px(g,x,y,p.a)});px(g,19,5,p.g||'#e5484d');px(g,20,5,p.g||'#e5484d')}
 };
 const torsoClip=(x,y)=>y>=21&&y<=37;
+const AX=()=>Math.max(BM.chX,BM.beX)+0.5,AY=()=>9.8,AC=()=>29.4;
 const ARMOR={
-  tunic(g,p){ell(g,20,29.4,11.7,9.8,p,(x,y)=>torsoClip(x,y)&&!(y<=23&&Math.abs(x+.5-20)<=3-(y-21)));ell(g,20,29.4,11.7,9.8,p.a,(x,y)=>y===33)},
-  vest(g,p){ell(g,20,29.4,11.7,9.8,p,(x,y)=>torsoClip(x,y)&&!(Math.abs(x+.5-20)<=2&&y<=34));[[17,25],[17,29],[22,25],[22,29]].forEach(([x,y])=>px(g,x,y,p.a))},
-  chain(g,p){ell(g,20,29.4,11.7,9.8,(x,y,nx,ny)=>(x+y)%2?p.m:(nx*0.55+ny*0.85>0.5?p.d:p.l),torsoClip);ell(g,20,29.4,11.7,9.8,p.a,(x,y)=>y===34)},
-  breast(g,p){ell(g,20,29.4,11.7,9.8,p,torsoClip);for(let y=22;y<=34;y++){px(g,19,y,p.l)}[[19,26],[20,26],[18,27],[21,27],[19,28],[20,28],[19,27],[20,27]].forEach(([x,y])=>px(g,x,y,p.a))},
+  tunic(g,p){ell(g,20,AC(),AX(),AY(),p,(x,y)=>torsoClip(x,y)&&!(y<=23&&Math.abs(x+.5-20)<=3-(y-21)));ell(g,20,AC(),AX(),AY(),p.a,(x,y)=>y===33)},
+  vest(g,p){ell(g,20,AC(),AX(),AY(),p,(x,y)=>torsoClip(x,y)&&!(Math.abs(x+.5-20)<=2&&y<=34));[[17,25],[17,29],[22,25],[22,29]].forEach(([x,y])=>px(g,x,y,p.a))},
+  chain(g,p){ell(g,20,AC(),AX(),AY(),(x,y,nx,ny)=>(x+y)%2?p.m:(nx*0.55+ny*0.85>0.5?p.d:p.l),torsoClip);ell(g,20,AC(),AX(),AY(),p.a,(x,y)=>y===34)},
+  breast(g,p){ell(g,20,AC(),AX(),AY(),p,torsoClip);for(let y=22;y<=34;y++){px(g,19,y,p.l)}[[19,26],[20,26],[18,27],[21,27],[19,28],[20,28],[19,27],[20,27]].forEach(([x,y])=>px(g,x,y,p.a))},
   royal(g,p){ARMOR.breast(g,p);rect(g,12,35,27,38,(x)=>x%2?p.a:p.d)}
 };
 const PAUL=new Set(['breast','royal']);
@@ -119,8 +128,8 @@ for(const s of SLOT_ORDER)SLOTS[s].items.forEach(([n,shape,mat],i)=>{const id=s+
 const H_=()=>S.hero||(S.hero={owned:{},eq:{}});
 function itemLayer(it){const g=G();SLOTS[it.slot].draw[it.shape](g,M[it.mat]);return g}
 const cache=new Map();
-function heroMap(eq){const key=SLOT_ORDER.map(s=>eq[s]||'').join('|');if(cache.has(key))return cache.get(key);
-  const b=body(),I=s=>eq[s]&&ITEMS[eq[s]];const L=[b.arms,b.legs,b.torso,b.head,b.hands,{g:b.face,ol:false},b.hair,b.leaf];
+function heroMap(eq,F){if(F==null)F=fitOf();F=Math.round(F/10)*10;const key=F+'|'+SLOT_ORDER.map(s=>eq[s]||'').join('|');if(cache.has(key))return cache.get(key);
+  const b=body(F),I=s=>eq[s]&&ITEMS[eq[s]];const L=[b.arms,b.legs,b.torso,b.head,b.hands,{g:b.face,ol:false},b.hair,b.leaf];
   const sh=I('shoes'),ar=I('armor'),br=I('braces'),hl=I('helmet'),wp=I('weapon');
   if(sh)L.push(itemLayer(sh));
   if(ar){L.push(itemLayer(ar));if(PAUL.has(ar.shape)){const p=G();ell(p,10.5,22.5,4,3,M[ar.mat]);ell(p,29.5,22.5,4,3,M[ar.mat]);L.push(p)}}
@@ -129,14 +138,45 @@ function heroMap(eq){const key=SLOT_ORDER.map(s=>eq[s]||'').join('|');if(cache.h
   if(wp)L.push(itemLayer(wp));
   const rh=G();if(br&&br.shape==='gauntlets')ell(rh,31.5,35.5,3,3,M[br.mat]);else ell(rh,31.5,35.5,2.7,2.7,SKIN);L.push(rh);
   const m=compose(L);if(cache.size>60)cache.clear();cache.set(key,m);return m}
-const heroSvg=(scale,eq)=>svg(heroMap(eq||H_().eq),scale,false,'hero');
+const heroSvg=(scale,eq,F)=>svg(heroMap(eq||H_().eq,F),scale,false,'hero');
 const iconCache={};
-function itemIcon(id){if(!iconCache[id]){const it=ITEMS[id];let m=compose([itemLayer(it)]);
+function itemIcon(id){if(!iconCache[id]){const it=ITEMS[id];BM=metrics(0);let m=compose([itemLayer(it)]);
     if(it.slot==='braces'||it.slot==='shoes')m=new Map([...m].filter(([k])=>k%W<20)); // one arm / one foot reads better as an icon
     iconCache[id]=svg(m,1,true,'icon',40)}return iconCache[id]}
 function power(eq){return SLOT_ORDER.reduce((a,s)=>a+(eq[s]?ITEMS[eq[s]].tier+1:0),0)}
 const TITLES=[[0,'Bare Beginner'],[1,'Scrappy Starter'],[8,'Village Fighter'],[20,'Squire of the Realm'],[35,'Knight Errant'],[50,'Champion'],[70,'Legendary Hero'],[95,'Sovereign of the Reborn Kingdom']];
 const heroTitle=eq=>{const p=power(eq);let t=TITLES[0][1];for(const [n,l] of TITLES)if(p>=n)t=l;return t};
+
+/* ---------- fitness: health quests slim the hero down, a pause slowly softens him ---------- */
+const FIT_GAIN=6,FIT_DECAY=3,FIT_GRACE=2;
+const FIT_STAGES=[[0,'Round'],[20,'Soft'],[40,'Getting fit'],[60,'Fit'],[80,'Six-pack']];
+const fitOf=()=>{const h=S.hero;return h&&h.fit!=null?h.fit:0};
+const stageOf=f=>{let i=0;FIT_STAGES.forEach(([n],k)=>{if(f>=n)i=k});return i};
+const isHealth=q=>q&&(window.Voice&&Voice.tagOf?Voice.tagOf(q)==='health':q.area==='body');
+function healthCount(k){const d=S.days[k];if(!d)return 0;let n=0;
+  for(const id of d.done||[])if(isHealth(findQ(id)))n++;
+  for(const q of S.custom)if(q.doneDate===k&&isHealth(q))n++;
+  if(d.flags&&d.flags.steps)n++;if(d.flags&&d.flags.sleep)n++;
+  return n}
+function fitTick(){const h=H_(),k=dayKey();
+  if(h.fit==null){h.fit=0;h.fitSeen={};h.fitChecked=k;h.fitLast=null}
+  if(!h.fitSeen)h.fitSeen={};
+  const s0=stageOf(h.fit);let changed=false,lost=0;
+  // days that have fully passed: a day with no health action after the grace period costs a little
+  for(let x=addDays(h.fitChecked||k,1);x<k;x=addDays(x,1)){
+    if(healthCount(x)>0)h.fitLast=x;
+    else if(h.fitLast&&diffDays(h.fitLast,x)>=FIT_GRACE&&h.fit>0){const d=Math.min(h.fit,FIT_DECAY);h.fit-=d;lost+=d}
+    h.fitChecked=x;changed=true}
+  // health actions today
+  const n=healthCount(k),seen=h.fitSeen[k]||0;
+  if(n>seen){h.fit=Math.min(100,h.fit+FIT_GAIN*(n-seen));h.fitSeen[k]=n;h.fitLast=k;changed=true}
+  for(const d in h.fitSeen)if(diffDays(d,k)>14)delete h.fitSeen[d];
+  if(!changed)return;save();const s1=stageOf(h.fit);
+  if(s1>s0)setTimeout(()=>toast(`<div>💪 <b>Your hero is getting fitter: ${FIT_STAGES[s1][1]}!</b></div><div class="tiny muted">Health quests keep paying off. Fitness ${h.fit}/100.</div>`),2000);
+  else if(lost>0)setTimeout(()=>toast(`<div>🍩 <b>Your hero softened a little</b> (fitness ${h.fit}/100)</div><div class="tiny muted">No health quest for a couple of days. One walk or stretch gets him moving again. No guilt.</div>`),2600)}
+function fitCard(){const f=fitOf(),st=FIT_STAGES[stageOf(f)][1],h=H_(),idle=h.fitLast?diffDays(h.fitLast,dayKey()):null;
+  return `<div class="fitrow"><span>💪 Fitness <b>${f}</b>/100 · ${st}</span><span class="bar fitbar"><i style="width:${f}%"></i></span>
+  <span class="tiny muted">${idle!=null&&idle>=FIT_GRACE?'Softening: do a health quest to turn it around.':'Health quests (walks, workouts, sleep and step goals) slim him down. A 2-day pause slowly softens him.'}</span></div>`}
 
 /* ---------- coins ---------- */
 const COIN_PER_XP=5;
@@ -241,6 +281,7 @@ vKingdom=function(){const eq=H_().eq;
   return `<div class="card herocard"><div class="hbig" data-a="armory" role="button" aria-label="Open the Armory">${heroSvg(4)}</div>
   <div style="flex:1;min-width:0"><div class="tiny muted">Your hero</div><b class="serif" style="font-size:19px;color:var(--gold2)">${esc(heroTitle(eq))}</b>
   <div class="tiny muted" style="margin-top:2px">Gear power ${power(eq)} · ${Object.keys(H_().owned).length}/100 items</div>
+  ${fitCard()}
   <div class="hslots">${SLOT_ORDER.map(s=>`<span title="${SLOTS[s].l}">${eq[s]?itemIcon(eq[s]):`<em>${SLOTS[s].ic}</em>`}</span>`).join('')}</div>
   <div class="pill" style="display:inline-block;margin-top:8px">🪙 ${S.coins||0} coins</div></div></div>
   <div class="grid2" style="margin:-4px 0 14px"><button class="btn gold" data-a="armory">🛡️ Armory</button><button class="btn" data-a="rshop">🎁 Rewards</button></div>
@@ -249,7 +290,13 @@ vKingdom=function(){const eq=H_().eq;
 const _vMe=vMe;
 vMe=function(){return _vMe().replace('<div class="toggle"><span>Sounds</span>',`<div class="toggle"><span>Simple mode <span class="tiny muted">(hide main quest, bosses, play &amp; body logs)</span></span><button class="sw ${S.settings.simple?'on':''}" data-a="set" data-v="simple" aria-label="Simple mode"></button></div><div class="toggle"><span>Sounds</span>`)};
 const _render=render;
-render=function(){coinTick();winCheck();const r=_render();coinPill();return r};
+render=function(){coinTick();fitTick();winCheck();const r=_render();coinPill();return r};
+
+/* ---------- level-ups wait for the open screen (voice question, armory, chest) to close ---------- */
+const _levelUp=levelUp;let pendingLU=null;
+levelUp=function(l,prev){if(!$('#modal').classList.contains('hidden')){pendingLU=pendingLU?[l,pendingLU[1]]:[l,prev];return}_levelUp(l,prev)};
+const _closeModal=closeModal;
+closeModal=function(){_closeModal();if(pendingLU){const [l,p]=pendingLU;pendingLU=null;setTimeout(()=>levelUp(l,p),300)}};
 
 /* ---------- styles ---------- */
 const css=document.createElement('style');css.textContent=`
@@ -294,9 +341,11 @@ svg.hero,svg.icon{display:block;image-rendering:pixelated}
 .packs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pack{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px;border-radius:14px;background:var(--card);border:1px dashed var(--line);font-size:17px}
 .ptag{position:absolute;top:6px;right:6px;font-size:10px;font-weight:800;background:var(--gold);color:#2a1d00;border-radius:99px;padding:1px 6px}
+.fitrow{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}
+.fitbar{display:block;height:8px}.fitbar>i{background:linear-gradient(90deg,#5fd38d,#b6f09a)}
 @media (prefers-reduced-motion:reduce){.hbig svg{animation:none}}`;document.head.appendChild(css);
 
 if(S.settings.simple==null){S.settings.simple=true;save();setTimeout(()=>toast('<div>✨ <b>Simple mode is on.</b></div><div class="tiny muted">Today now shows just your quests and the day’s wins. Turn it off any time in Me → Settings.</div>'),4200)}
-window.Hero={ITEMS,SLOTS,heroSvg,itemIcon,winsToday,power,heroTitle};
+window.Hero={ITEMS,SLOTS,heroSvg,itemIcon,winsToday,power,heroTitle,fitOf,healthCount,fitTick};
 render();
 })();
