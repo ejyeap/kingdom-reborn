@@ -18,6 +18,7 @@ Plain HTML/CSS/JS, no build step. Scripts load in this order (later files extend
 | `hero.js` | Coins (1 per 5 XP), pixel-art hero with 100 gear items in 5 slots, Armory, Reward shop, coin-pack placeholder (no payments), Win the day (any 3 things), Simple mode |
 | `realm.js` | Treasury, Home and Army grow 20 levels each from Money/Personal finance, Systems and People quests; pixel map of Malaysia with swim school branches |
 | `undo.js` | 10-second Undo bar after every completion (restores everything, victories included); unticking later reverses that completion's XP, coins, fitness, chest and won day |
+| `audio.js` | Synthesized sound (no files, works offline): a different sound per quest tag, louder layers for big quests, a combo announcer that climbs with the streak (fanfare at 5+), plus boss hits, victories, chests, level-ups, won days, realm growth and undo. Three looping music tracks (Kingdom March, Quiet Hearth, Dragon Road, or Shuffle) with on/off and volume in Me |
 | `voice.js` | Floating mic: spoken instructions become quest changes (offline rules, or Claude via the Keeper key when online), plus quest tags and tag filters |
 | `sw.js` | Offline cache. Bump `VERSION` whenever files change |
 | `supabase/sync.sql` | Database setup for sync |
