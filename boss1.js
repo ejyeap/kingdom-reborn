@@ -136,11 +136,11 @@ function openBoss(id){const b=byId(id);if(!b)return;openId=id;if(b.rank==='SS'){
   <div class="bsprite big ${st==='defeated'?'dead':''}">${sprite(b.type,b.rank,b.shade,7)}</div>
   <h2 style="text-align:center">${esc(b.name)}</h2>${b.why?`<p class="small muted" style="text-align:center">${esc(b.why)}</p>`:''}
   ${st==='defeated'?stats(b):`<div class="row between tiny muted" style="margin-top:8px"><span>HP ${h.left} / ${h.max}</span><span>${fmtMin(b.focusMin||0)} of focus dealt</span></div><div class="bar hp"><i style="width:${h.pct}%"></i></div>`}
-  <label class="f">Weak points ${h.n?`(${h.done}/${h.n})`:''}</label>
-  <div>${b.weak.map(w=>`<div class="bwrow ${w.done?'ok':''}"><button class="chk sm" data-a="bweak" data-v="${b.id}|${w.id}" ${st==='defeated'?'disabled':''} aria-label="Toggle weak point">${w.done?'✓':''}</button><span>${esc(w.t)}</span>${!w.done&&st!=='defeated'?`<button class="tiny muted" data-a="bwdel" data-v="${b.id}|${w.id}" aria-label="Remove weak point">✕</button>`:''}</div>`).join('')||'<p class="small muted">None yet. Break it into steps you could finish in one sitting.</p>'}</div>
+  <label class="f">Steps to defeat it ${h.n?`(${h.done}/${h.n} done)`:''} <span class="tiny muted">· each step deals big damage</span></label>
+  <div>${b.weak.map(w=>`<div class="bwrow ${w.done?'ok':''}"><button class="chk sm" data-a="bweak" data-v="${b.id}|${w.id}" ${st==='defeated'?'disabled':''} aria-label="Toggle weak point">${w.done?'✓':''}</button><span>${esc(w.t)}</span>${!w.done&&st!=='defeated'?`<button class="tiny muted" data-a="bwdel" data-v="${b.id}|${w.id}" aria-label="Remove step">✕</button>`:''}</div>`).join('')||'<p class="small muted">No steps yet. Break it into steps you could finish in one sitting.</p>'}</div>
   ${st==='defeated'?`<button class="btn block" data-a="close" style="margin-top:14px">Close</button><button class="tiny muted" data-a="bdel" data-v="${b.id}" style="display:block;margin:12px auto 0">Remove trophy</button>`
-  :`<div class="row" style="margin-top:8px"><input id="bwnew" maxlength="120" placeholder="Add a weak point…"><button class="btn sm" data-a="bwadd" data-v="${b.id}">Add</button></div>
-  <p class="tiny muted" style="margin-top:6px">Tip: ask the Keeper to “split ${esc(short(b.name,30))} into weak points”.</p>
+  :`<div class="row" style="margin-top:8px"><input id="bwnew" maxlength="120" placeholder="Add a step…"><button class="btn sm" data-a="bwadd" data-v="${b.id}">Add</button></div>
+  <p class="tiny muted" style="margin-top:6px">Tip: ask the Keeper to “split ${esc(short(b.name,30))} into steps”.</p>
   <div class="grid2" style="margin-top:12px">${st==='active'?`<button class="btn gold" data-a="battack" data-v="${b.id}">⚔️ Attack</button><button class="btn" data-a="bmove" data-v="${b.id}|lair">Back to Lair</button>`
     :`<button class="btn gold" data-a="bmove" data-v="${b.id}|active">⚔️ Send to battle</button><button class="btn" data-a="close">Close</button>`}</div>
   <button class="btn ghost block" data-a="bfinal" data-v="${b.id}" style="margin-top:8px">🗡️ Final blow (the project is done)</button>
@@ -172,7 +172,7 @@ function newBoss(){const t=draft.type,r=draft.rank,full=activeList().length>=MAX
     <p class="tiny muted" style="margin-top:6px">Nothing is set in stone: you can adjust the goal, lock months and rebalance as you learn.</p>`
     :`<label class="f">Minions (sub-projects, one per line, up to 12)</label><textarea id="bmins" placeholder="Hire a sales lead&#10;Launch the new offer&#10;Systemize onboarding">${esc(draft.mins||'')}</textarea>`}
     <label class="f">Why it matters (optional)</label><input id="bwhy" maxlength="140" value="${esc(draft.why)}" placeholder="e.g. A stable company the team can count on">`
-  :`<label class="f">Weak points (optional, one per line)</label><textarea id="bweaks" placeholder="Draft the outline&#10;Get pricing from 2 vendors&#10;Demo to 1 client">${esc(draft.weak)}</textarea>
+  :`<label class="f">Steps to defeat it (one per line, add or remove more any time)</label><textarea id="bweaks" placeholder="Draft the outline&#10;Get pricing from 2 vendors&#10;Demo to 1 client">${esc(draft.weak)}</textarea>
   <label class="f">Why it matters (optional)</label><input id="bwhy" maxlength="140" value="${esc(draft.why)}" placeholder="e.g. Brings in recurring revenue">`}
   <button class="btn gold block" data-a="bcreate" data-v="${draft.past?'past':full?'lair':'active'}" style="margin-top:14px">${draft.past?'💀 Hang the trophy':M?(full?'🌌 Summon the Mythic to the Lair':'🌌 Summon the Mythic'):full?'Summon to the Lair (battle is full)':'⚔️ Summon to battle'}</button>
   ${draft.past||full?'':`<button class="btn ghost block" data-a="bcreate" data-v="lair" style="margin-top:6px">Summon to the Lair for later</button>`}`)}

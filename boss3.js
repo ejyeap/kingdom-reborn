@@ -3,11 +3,12 @@
 /* ---------- wrap existing views and focus ---------- */
 let QT='quests',sel=null;
 const _vQuests=vQuests;
-vQuests=function(){if(S.settings.simple)return _vQuests();const n=activeList().length;
+vQuests=function(){const n=activeList().length;
   return `<div class="seg"><button class="${QT==='quests'?'on':''}" data-a="qtab" data-v="quests">📜 Quests</button><button class="${QT==='bosses'?'on':''}" data-a="qtab" data-v="bosses">🐉 Bosses${n?` <span class="bdg">${n}</span>`:''}</button></div>`+(QT==='bosses'?vBosses():_vQuests())};
 const _vToday=vToday;
-vToday=function(){const h=_vToday();if(S.settings.simple)return h;const i=h.indexOf('Side quests</h3>');if(i<0)return h;
-  const j=h.lastIndexOf('<div class="section-t">',i);if(j<0)return h;return h.slice(0,j)+todayStrip()+h.slice(j)};
+vToday=function(){const h=_vToday(),st=todayStrip();if(!st)return h;
+  for(const mark of ['Side quests</h3>','Your quests</h3>']){const i=h.indexOf(mark);if(i<0)continue;const j=h.lastIndexOf('<div class="section-t">',i);if(j>=0)return h.slice(0,j)+st+h.slice(j)}
+  return h+st};
 const _vFocus=vFocus;
 vFocus=function(){let h=_vFocus();
   if(S.focus){const b=S.focusBoss&&byId(S.focusBoss);
@@ -23,6 +24,13 @@ finishFocus=function(mins,full){const id=S.focusBoss;S.focusBoss=null;_finish(mi
   if(b.rank==='SS'){b.focusMin=(b.focusMin||0)+m;save();render();setTimeout(()=>toast(`<div>⚔️ ${m} minutes of effort against <b>${esc(b.name)}</b></div><div class="tiny muted">Mythics fall when their minions do. Effort is how you get there.</div>`),1500);return}
   const before=hp(b).left;b.focusMin=(b.focusMin||0)+m;const after=hp(b).left;save();render();
   setTimeout(()=>toast(`<div>⚔️ <b>${esc(b.name)}</b> takes <b>${before-after}</b> damage!</div><div class="tiny muted">HP ${after} / ${RANKS[b.rank].hp}${after===0?' · ready for the final blow':''}</div>`),1500)};
+
+/* ---------- adding: a normal quest or a big boss ---------- */
+const kindSeg=on=>`<div class="seg" style="margin-bottom:14px"><button class="${on==='quest'?'on':''}" data-a="addkind" data-v="quest">📜 Quest</button><button class="${on==='boss'?'on':''}" data-a="addkind" data-v="boss">🐉 Big boss</button></div>`;
+const _shrinkFlow=shrinkFlow;
+shrinkFlow=function(prefill=''){_shrinkFlow(prefill);$('#sheet').insertAdjacentHTML('afterbegin',kindSeg('quest')+'<p class="tiny muted" style="margin:-6px 0 10px">One sitting? Make it a quest. Bigger than that? Make it a Big boss and break it into steps.</p>')};
+const _newBoss=newBoss;
+newBoss=function(){_newBoss();if(!openId&&!draft.past)$('#sheet').insertAdjacentHTML('afterbegin',kindSeg('boss'))};
 
 /* ---------- achievements ---------- */
 ACH.push({id:'boss1',ic:'🩸',n:'First Blood',d:'Defeat your first boss'},{id:'boss5',ic:'🏹',n:'Monster Hunter',d:'5 trophies on the wall'},{id:'bossS',ic:'🐉',n:'Dragon Slayer',d:'Defeat an S-rank boss'},{id:'myth1',ic:'🌌',n:'Mythbreaker',d:'Defeat a Mythic (SS) boss'});
@@ -45,6 +53,8 @@ Object.assign(A,{
     const b=create({name,type:draft.type,rank:draft.rank,status:v==='lair'?'lair':'active',weak:draft.weak.split('\n'),why:draft.why});
     closeModal();QT='bosses';go('quests');sound(3);burst(40);
     toast(`<div>🐉 <b>${esc(NAMES[b.type][b.rank])}</b> appears: <b>${esc(b.name)}</b></div><div class="tiny muted">${b.status==='active'?'It’s in battle. Hit a weak point or attack with a focus block.':'Waiting in the Lair.'}</div>`)},
+  addkind:v=>{if(v==='boss'){const el=$('#sbig'),name=el?el.value.trim():'';A.bnew();if(name){draft.name=name;const b=$('#bname');if(b)b.value=name}const b=$('#bname');if(b)b.focus()}
+    else{const el=$('#bname'),name=el?el.value.trim():'';shrinkFlow(name)}},
   bopen:v=>openBoss(v),
   bwall:()=>{openId=null;const t=trophies();openModal(`<h2>💀 Trophy Wall <span class="tiny muted">${t.length}</span></h2><div class="bwall" style="margin-top:12px">${t.map(trophy).join('')}</div><button class="btn block" data-a="close" style="margin-top:14px">Close</button>`)},
   bweak:v=>{const[id,wid]=v.split('|'),b=byId(id);if(!b||b.status==='defeated')return;const w=b.weak.find(x=>x.id===wid);if(!w)return;const R=RANKS[b.rank];

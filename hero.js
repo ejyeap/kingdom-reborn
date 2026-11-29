@@ -301,7 +301,7 @@ vKingdom=function(){const eq=H_().eq;
   <div class="card"><div class="row between"><h3 style="font-size:15px">🏆 Days won · last 4 weeks</h3><span class="tiny muted">${Object.keys(S.wonDays||{}).length} total</span></div>${wonCalendar()}
   <p class="tiny muted" style="margin-top:8px">Win a day by doing any 3 real things. Missed days cost nothing.</p></div>`+_vKingdom()};
 const _vMe=vMe;
-vMe=function(){return _vMe().replace('<div class="toggle"><span>Sounds</span>',`<div class="toggle"><span>Simple mode <span class="tiny muted">(hide main quest, bosses, play &amp; body logs)</span></span><button class="sw ${S.settings.simple?'on':''}" data-a="set" data-v="simple" aria-label="Simple mode"></button></div><div class="toggle"><span>Sounds</span>`)};
+vMe=function(){return _vMe().replace('<div class="toggle"><span>Sounds</span>',`<div class="toggle"><span>Simple mode <span class="tiny muted">(hide main quest, play &amp; body logs)</span></span><button class="sw ${S.settings.simple?'on':''}" data-a="set" data-v="simple" aria-label="Simple mode"></button></div><div class="toggle"><span>Sounds</span>`)};
 const _render=render;
 render=function(){coinTick();fitTick();winCheck();const r=_render();coinPill();return r};
 
