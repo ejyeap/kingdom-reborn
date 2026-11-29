@@ -31,13 +31,14 @@ function vToday(){
       pk.forEach(([q,i])=>h+=qCard(q,{done:d.done.includes(q.id),swap:i}))}
     const cu0=S.custom.filter(q=>!q.doneDate||q.doneDate===dayKey());
     if(cu0.length){h+=`<div class="section-t"><h3>📜 Your quests</h3><button class="tiny muted" data-a="tab" data-v="quests">see all ›</button></div>`;
-      cu0.slice(0,3).forEach(q=>h+=qCard(q,{area:'custom',done:!!q.doneDate}))}
-    return h+funCard()}
-  // main quest
-  if(nl){const optional=e==='survival';
+      cu0.slice(0,S.settings.simple?30:3).forEach(q=>h+=qCard(q,{area:'custom',done:!!q.doneDate}))}
+    return h+(S.settings.simple?'':funCard())}
+  // main quest (hidden in Simple mode)
+  if(S.settings.simple){}
+  else if(nl){const optional=e==='survival';
     h+=`<div class="section-t"><h3>👑 Main quest${optional?' <span class="tiny muted">(only if you feel like it)</span>':''}</h3><span class="tiny muted">${LINE.filter(q=>S.line[q.id]).length}/${LINE.length}</span></div>`;
     h+=qCard(nl,{area:'main',tag:LINE_NAME})}
-  else h+=`<div class="card glow"><b>👑 Main quest complete!</b><p class="small muted">The Treasury of insight is yours. Add your next big mission as your own quests in the Quests tab.</p></div>`;
+  else if(!S.settings.simple)h+=`<div class="card glow"><b>👑 Main quest complete!</b><p class="small muted">The Treasury of insight is yours. Add your next big mission as your own quests in the Quests tab.</p></div>`;
   // side quests
   h+=`<div class="section-t"><h3>⚔️ Side quests</h3><span class="tiny muted">${(d.picks||[]).filter(id=>d.done.includes(id)).length}/${(d.picks||[]).length} done</span></div>`;
   (d.picks||[]).forEach((id,i)=>{const q=findQ(id);if(q)h+=qCard(q,{done:d.done.includes(id),swap:i})});
@@ -47,8 +48,8 @@ function vToday(){
   // custom
   const cu=S.custom.filter(q=>!q.doneDate||q.doneDate===dayKey());
   if(cu.length){h+=`<div class="section-t"><h3>📜 Your quests</h3><button class="tiny muted" data-a="tab" data-v="quests">see all ›</button></div>`;
-    cu.slice(0,3).forEach(q=>h+=qCard(q,{area:'custom',done:!!q.doneDate}))}
-  return h+funCard()+bodyMini();
+    cu.slice(0,S.settings.simple?30:3).forEach(q=>h+=qCard(q,{area:'custom',done:!!q.doneDate}))}
+  return h+(S.settings.simple?'':funCard()+bodyMini());
 }
 function funCard(){const d=day(),al=allowance(),used=d.fun||0,left=al-used,pct=Math.min(100,used/Math.max(1,al)*100),wk=taperWeek();
   const nextBase=Math.max(S.taper.floor,S.taper.base-S.taper.step*(wk+1));
@@ -127,6 +128,7 @@ function vQuests(){const done=LINE.filter(q=>S.line[q.id]).length;let curShown=f
   ${LINE.map((q,i)=>{const ok=!!S.line[q.id];let cls='lock';if(ok)cls='ok';else if(!curShown){cls='cur';curShown=true}
     return `<div class="step ${cls}"><span class="n">${ok?'✓':i+1}</span><div style="flex:1">${cls==='lock'?'<span class="tiny">🔒 Unlocks later</span>':esc(q.t)}${cls==='cur'?`<div class="tiny muted" style="font-weight:400">▸ ${esc(q.tiny)}</div>`:''}</div>
     ${cls==='cur'?`<button class="btn sm gold" data-a="done" data-v="${q.id}">Done</button>`:ok&&S.line[q.id]===dayKey()?`<button class="btn sm ghost" data-a="undo" data-v="${q.id}">undo</button>`:''}</div>`}).join('')}</div>`;
+  if(S.settings.simple)h='';
   h+=`<div class="section-t"><h3>📜 Your quests</h3><button class="btn sm" data-a="shrink">+ Add</button></div>`;
   const open=S.custom.filter(q=>!q.doneDate),fin=S.custom.filter(q=>q.doneDate);
   if(!open.length)h+=`<div class="card small muted">No personal quests yet. Got something big you’re avoiding? Tap <b>+ Add</b> and we’ll shrink it to a tiny first step.</div>`;

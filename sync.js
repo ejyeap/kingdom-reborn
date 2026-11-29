@@ -25,7 +25,7 @@ const getBase=()=>{try{return localStorage.getItem(BASEK)}catch(e){return null}}
 const setBase=str=>{try{localStorage.setItem(BASEK,str)}catch(e){}};
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const same=(x,y)=>x===y||JSON.stringify(x)===JSON.stringify(y);
-const ADD=new Set(['xp','earned','fun','focusMin','opened','won']); // counters: both devices' gains count
+const ADD=new Set(['xp','earned','fun','focusMin','opened','won','coins','coinXp']); // counters: both devices' gains count
 function mergeArr(b,l,r){
   const all=l.concat(r);
   if(all.length&&all.every(x=>isObj(x)&&x.id!=null)){

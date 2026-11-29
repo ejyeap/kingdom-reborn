@@ -3,10 +3,10 @@
 /* ---------- wrap existing views and focus ---------- */
 let QT='quests',sel=null;
 const _vQuests=vQuests;
-vQuests=function(){const n=activeList().length;
+vQuests=function(){if(S.settings.simple)return _vQuests();const n=activeList().length;
   return `<div class="seg"><button class="${QT==='quests'?'on':''}" data-a="qtab" data-v="quests">📜 Quests</button><button class="${QT==='bosses'?'on':''}" data-a="qtab" data-v="bosses">🐉 Bosses${n?` <span class="bdg">${n}</span>`:''}</button></div>`+(QT==='bosses'?vBosses():_vQuests())};
 const _vToday=vToday;
-vToday=function(){const h=_vToday();const i=h.indexOf('Side quests</h3>');if(i<0)return h;
+vToday=function(){const h=_vToday();if(S.settings.simple)return h;const i=h.indexOf('Side quests</h3>');if(i<0)return h;
   const j=h.lastIndexOf('<div class="section-t">',i);if(j<0)return h;return h.slice(0,j)+todayStrip()+h.slice(j)};
 const _vFocus=vFocus;
 vFocus=function(){let h=_vFocus();
