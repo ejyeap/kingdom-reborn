@@ -360,6 +360,6 @@ svg.hero,svg.icon{display:block;image-rendering:pixelated}
 @media (prefers-reduced-motion:reduce){.hbig svg{animation:none}}`;document.head.appendChild(css);
 
 if(S.settings.simple==null){S.settings.simple=true;save();setTimeout(()=>toast('<div>✨ <b>Simple mode is on.</b></div><div class="tiny muted">Today now shows just your quests and the day’s wins. Turn it off any time in Me → Settings.</div>'),4200)}
-window.Hero={ITEMS,SLOTS,heroSvg,itemIcon,winsToday,power,heroTitle,fitOf,healthCount,fitTick,pix:{G,px,ell,rect,compose,outline,shift,canvas,svgGroups,lerp,OUT}};
+window.Hero={ITEMS,SLOTS,heroSvg,heroMap,itemIcon,winsToday,power,heroTitle,fitOf,healthCount,fitTick,pix:{G,px,ell,rect,compose,outline,shift,canvas,svgGroups,lerp,OUT}};
 render();
 })();

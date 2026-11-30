@@ -11,18 +11,20 @@ const TAGS={
   systems:{l:'Systems',ic:'⚙️',c:'#4f8fe8'},
   people:{l:'People',ic:'🤝',c:'#ff7b8a'},
   pfin:{l:'Personal finance',ic:'🏦',c:'#f2c14e'},
+  love:{l:'Relationship',ic:'💞',c:'#ff6fae'},
   other:{l:'Others',ic:'📌',c:'#a9a5c2'}
 };
 const KW={
+  love:['her','with her','for her','girlfriend','gf','wife','fiancee','babe','baby','honey','darling','sweetheart','my love','partner','couple','date','dating','date night','dinner date','anniversary','valentine','valentines','romantic','romance','flowers','bouquet','love letter','surprise her','gift for her','cook for her','pick her up','send her','together','us','our','trip','travel','holiday','vacation','getaway','staycation','honeymoon','relationship','couple quest'],
   pfin:['personal finance','bank','banking','loan','debt','credit card','card bill','bill','bills','rent','mortgage','insurance','tax','taxes','lhdn','budget','budgeting','savings','save money','invest','investing','investment','epf','kwsp','asb','tabung','subscription','subscriptions','expenses','spending','salary','pay off','utilities','electric bill','water bill','phone bill','wallet','retirement','zakat','pension'],
   money:['sales','sale','client','clients','customer','customers','invoice','invoices','revenue','pricing','price','prices','quote','quotation','proposal','deal','deals','lead','leads','pitch','sell','selling','offer','marketing','ads','advert','profit','contract','collect payment','receivable','cash flow','cashflow','prospect','prospects','upsell','business','income','money map','swimin12','tender','enrolment','enrollment','promo','promotion'],
   systems:['ai','automate','automation','tool','tools','software','app','website','site','system','systems','process','workflow','set up','setup','notion','supabase','vercel','github','code','coding','bug','build','spreadsheet','sheet','template','sop','dashboard','crm','integrate','integration','database','claude','chatgpt','prompt','api','backup','server','domain','excel','checklist','automations','password','laptop','computer'],
-  people:['team','staff','hire','hiring','interview','meeting','meet','friend','friends','family','mum','mom','mother','dad','father','wife','husband','kids','kid','son','daughter','partner','colleague','colleagues','manager','one on one','1:1','message','text','whatsapp','catch up','coffee','birthday','visit','thank','apologise','apologize','reply','coach','mentor','call','people','relationship','brother','sister','parents'],
+  people:['team','staff','hire','hiring','interview','meeting','meet','friend','friends','family','mum','mom','mother','dad','father','husband','kids','kid','son','daughter','colleague','colleagues','manager','one on one','1:1','message','text','whatsapp','catch up','coffee','birthday','visit','thank','apologise','apologize','reply','coach','mentor','call','people','brother','sister','parents'],
   health:['gym','walk','run','running','jog','exercise','workout','work out','sleep','nap','doctor','dentist','clinic','eat','meal','meals','water','drink water','stretch','meditate','meditation','therapy','therapist','psychiatrist','psychologist','health','medicine','meds','pill','yoga','rest','breathe','breathing','steps','diet','protein','vegetables','journal','mood','alcohol','sober','checkup','check up','haircut','shower','sunlight','daylight','push ups','pushups','squats','swim laps','cardio','weights','stress','anxiety','mental']
 };
 // specific phrases beat generic words like "call" or "build"
-const WEAK=new Set(['call','message','text','reply','meet','manager','build','tool','tools','app','site','offer','set up','setup','rest','price','sale']);
-const PRIORITY=['pfin','money','health','people','systems'];
+const WEAK=new Set(['her','us','our','together','partner','date','trip','travel','call','message','text','reply','meet','manager','build','tool','tools','app','site','offer','set up','setup','rest','price','sale']);
+const PRIORITY=['love','pfin','money','health','people','systems'];
 const POOL_TAG={w_focus:'other',w_ai:'systems',w_inbox:'people',w_top1:'other',w_team:'people',w_learn:'systems',
   h_journal:'health',h_reach:'people',h_breathe:'health',h_win:'health',h_offline:'health',h_keeper:'health'};
 const OPS=['add','rename','done','delete','tag','swap','today','weak_add'];
@@ -42,7 +44,8 @@ function tagWord(w){const s=norm(w).replace(/^(the|a|an) /,'').replace(/ (tag|ca
   if(/^(health|healthy|fitness|wellbeing|well being|body|mind|mental health)$/.test(s))return 'health';
   if(/^(money|sales|business|revenue|work money|income)$/.test(s))return 'money';
   if(/^(systems?|tech|tools?|ai|admin|process(es)?)$/.test(s))return 'systems';
-  if(/^(people|team|social|family|friends|relationships?)$/.test(s))return 'people';
+  if(/^(relationships?|love|romance|couple|partner|dating|her)$/.test(s))return 'love';
+  if(/^(people|team|social|family|friends)$/.test(s))return 'people';
   if(/^(others?|misc|miscellaneous|general|none)$/.test(s))return 'other';
   return null}
 
@@ -154,7 +157,7 @@ Ops:
 - weak_add: add a weak point (a concrete sub-step) to a boss. id: the boss id (starts with "b:"). text: the step.
 Give "" for fields an op doesn't use, and tag "other" when it doesn't matter.
 
-Tags: health (body, mind, sleep, exercise, medical), money (the business: sales, clients, revenue, pricing, marketing), systems (tools, AI, processes, tech, admin setup), people (team, family, friends, hiring, relationships), pfin (personal finance: bank, bills, debt, savings, tax, insurance), other.
+Tags: health (body, mind, sleep, exercise, medical), money (the business: sales, clients, revenue, pricing, marketing), systems (tools, AI, processes, tech, admin setup), people (team, family, friends, hiring), love (relationship with his partner: dates, things done for her or with her, gifts for her, trips and travel together, couple time), pfin (personal finance: bank, bills, debt, savings, tax, insurance), other.
 
 Rules:
 - Use only ids from the list, matching loosely since speech gets misheard.

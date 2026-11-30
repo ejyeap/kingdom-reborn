@@ -31,6 +31,7 @@ const CAT={
   pfin(){N({d:.05,f:3500,v:.22,type:'highpass'});T({f:mtof(96),t:.06,d:.55,type:'sine',v:.15});T({f:mtof(103),t:.06,d:.55,type:'sine',v:.1});T({f:mtof(91),t:.22,d:.3,type:'sine',v:.08})},
   systems(){arp([72,76,79,84,88],.045,{d:.08,type:'square',v:.06});T({f:mtof(96),t:.26,d:.12,type:'square',v:.05})},
   people(){[60,64,67,72].forEach((m,i)=>T({f:mtof(m),t:i*.03,d:.65,type:'triangle',v:.09,pan:(i-1.5)/3}));T({f:mtof(79),t:.18,d:.45,type:'sawtooth',v:.025})},
+  love(){[79,83,86,91].forEach((m,i)=>T({f:mtof(m),t:i*.06,d:.6,type:'sine',v:.08,pan:(i-1.5)/4}));kick(.3,.18);kick(.48,.14)},
   other(){T({f:mtof(84),d:.55,type:'sine',v:.13});T({f:mtof(91),t:.07,d:.55,type:'sine',v:.09})},
   main(){kick(0,.3);arp([60,67,72,76],.07,{d:.4,type:'square',v:.06});[48,55].forEach(m=>T({f:mtof(m),t:.21,d:.8,type:'sawtooth',v:.035}))}
 };
@@ -57,6 +58,7 @@ const SND={
   chestopen({tier='wood'}={}){T({f:180,glide:360,d:.45,type:'sawtooth',v:.035});N({t:.5,d:.3,f:2500,v:.15});
     const top={wood:[72,76,79],silver:[72,76,79,84],gold:[72,76,79,84,88],legend:[72,76,79,84,88,91,96]}[tier]||[72,76,79];arp(top,.06,{t:.55,d:.25,type:'square',v:.065});
     if(tier==='legend'||tier==='gold')[60,64,67,72].forEach((m,i)=>T({f:mtof(m),t:.55,d:1.2,type:'sine',v:.06,pan:(i-1.5)/3}))},
+  lovegrow(){CAT.love();[64,68,71,76].forEach((m,i)=>T({f:mtof(m),t:.4,d:1.2,type:'triangle',v:.06,pan:(i-1.5)/3}));N({t:.4,d:1,f:8000,type:'highpass',v:.06})},
   realm(){[60,62,64,67,69,72,74,76,79,81,84].forEach((m,i)=>T({f:mtof(m),t:i*.035,d:.5,type:'triangle',v:.06,pan:(i-5)/8}))},
   fit(){T({f:mtof(55),glide:mtof(79),d:.4,type:'square',v:.05});arp([79,83,86],.07,{t:.35,d:.2,type:'square',v:.06})},
   equip(){N({d:.35,f:4000,f2:10000,type:'highpass',v:.12});T({f:2600,t:.02,d:.5,type:'sine',v:.08});T({f:3900,t:.02,d:.4,type:'sine',v:.04})},
@@ -162,7 +164,7 @@ const _ul=A.undolast;A.undolast=(...a)=>{play('undo');return _ul(...a)};
 // day won, realm growth and fitness stages announce themselves with toasts
 const _toast=toast;
 toast=function(h){const s=String(h);
-  if(s.includes('<b>Day won!</b>'))say('daywon');else if(s.includes(' grew: '))say('realm');else if(s.includes('getting fitter'))say('fit');
+  if(s.includes('<b>Day won!</b>'))say('daywon');else if(s.includes('Your love grew'))say('lovegrow');else if(s.includes(' grew: '))say('realm');else if(s.includes('getting fitter'))say('fit');
   return _toast(h)};
 
 /* ---------- settings ---------- */
