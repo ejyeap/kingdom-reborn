@@ -193,7 +193,7 @@ function loveTick(){const lv=levelOf(total().p);if(S.loveSeen==null){S.loveSeen=
   if(lv>S.loveSeen){S.loveSeen=lv;save();setTimeout(()=>{burst(70);toast(`<div>💞 <b>Your love grew: ${esc(NAMES[lv-1])}!</b></div><div class="tiny muted">Level ${lv} of 20 · she’s now: ${esc(LOOKS[lv-1])}. See it in the Kingdom tab.</div>`)},2600)}}
 
 const _vKingdom=vKingdom;
-vKingdom=function(){const h=_vKingdom(),mark='<div class="section-t"><h3>👑 Your realm';const i=h.indexOf(mark);const add=loveCard();return i<0?h+add:h.slice(0,i)+add+h.slice(i)};
+vKingdom=function(){return _vKingdom()+loveCard()}; // the last section of the Kingdom tab
 const _render=render;render=function(){const r=_render();loveTick();return r};
 
 setTimeout(()=>cqFetch(false),2500);
